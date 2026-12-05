@@ -16,7 +16,7 @@
     h1 { font-size: 1.4rem; margin: 8px 0 16px; }
     h2 { font-size: 1.1rem; }
     .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
-    input, button, textarea { font: inherit; padding: 10px; border-radius: 8px; border:1px solid var(--line); background:var(--bg); color:var(--text); width:100%; margin:4px 0; }
+    input, button, textarea, select { font: inherit; padding: 10px; border-radius: 8px; border:1px solid var(--line); background:var(--bg); color:var(--text); width:100%; margin:4px 0; }
     textarea { resize: vertical; }
     button { background:var(--red); color:#fff; border:none; cursor:pointer; font-weight:600; }
     button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
@@ -26,8 +26,8 @@
     .row > * { flex:1; min-width:120px; }
     label.check { display:flex; gap:8px; align-items:center; margin:6px 0; }
     label.check input { width:auto; margin:0; }
-    .rcpt { display:flex; justify-content:space-between; gap:8px; border-top:1px solid var(--line); padding:2px 0; }
-    .rcpt label { flex:1; }
+    .rcpt { display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); padding:4px 0; }
+    .rcpt .check { margin:0; }
     .muted { color:var(--muted); font-size:.85rem; }
     .muted.warn { color:var(--orange); }
     .muted.late { color:var(--red); }
@@ -62,7 +62,7 @@
     <div class="row" style="margin-bottom:8px">
       <span class="muted" id="who" style="flex:1 1 100%"></span>
       <button class="ghost small" id="navLists" style="flex:0 0 auto">Listes</button>
-      <button class="ghost small" id="navFamilies" style="flex:0 0 auto">Familles et proches</button>
+      <button class="ghost small" id="navCommunity" style="flex:0 0 auto">Ma communauté</button>
       <button class="ghost small" id="logout" style="flex:0 0 auto">Déconnexion</button>
     </div>
 
@@ -70,18 +70,11 @@
     <div id="viewList">
       <div class="tabs" id="tabs"></div>
 
-      <div class="card">
-        <div class="row">
-          <input id="friendEmail" type="email" placeholder="Email d'un ami à ajouter" autocomplete="off">
-          <button id="addFriendBtn" style="flex:0 0 auto;width:auto">Ajouter</button>
-        </div>
-        <div id="friendErr" class="err"></div>
-      </div>
-
       <div class="row" style="margin:8px 0">
         <h2 id="listTitle" style="flex:1 1 100%;margin:0"></h2>
         <button class="small" id="newIdeaBtn" style="flex:0 0 auto">+ Nouvelle idée</button>
         <button class="ghost small hidden" id="toggleRsv" style="flex:0 0 auto"></button>
+        <button class="ghost small hidden" id="toggleSup" style="flex:0 0 auto"></button>
       </div>
 
       <div id="ideas"></div>
@@ -99,16 +92,28 @@
         <input id="iPrice" type="number" min="0" step="0.01" inputmode="decimal">
         <textarea id="iNotes" rows="3" placeholder="Notes (taille, couleur, magasin…)" autocomplete="off"></textarea>
         <div style="margin-top:10px"><strong>Pour qui ?</strong></div>
-        <div class="muted">Coche une ou plusieurs personnes. « La voit » = la personne peut voir cette idée (décoche pour garder la surprise).</div>
         <div id="recipients"></div>
+        <select id="recipientSelect"></select>
+        <div class="muted">Coche « c'est une surprise » pour que la personne ne voie pas cette idée.</div>
         <button type="submit" id="submitBtn">Ajouter l'idée</button>
         <div id="ideaErr" class="err"></div>
       </form>
     </div>
 
-    <!-- Page : familles et personnes sans compte -->
-    <div id="viewFamilies" class="hidden">
+    <!-- Page : ma communauté -->
+    <div id="viewCommunity" class="hidden">
       <p><a href="#/">← Retour aux listes</a></p>
+      <h2>Ma communauté</h2>
+
+      <h2>Amis</h2>
+      <div class="card">
+        <div class="row">
+          <input id="friendEmail" type="email" placeholder="Email d'un ami à ajouter" autocomplete="off">
+          <button id="addFriendBtn" style="flex:0 0 auto;width:auto">Ajouter</button>
+        </div>
+        <div id="friendErr" class="err"></div>
+        <div id="friendsList"></div>
+      </div>
 
       <h2>Familles</h2>
       <div class="muted" style="margin-bottom:8px">Les membres d'une même famille deviennent automatiquement amis.</div>
@@ -125,16 +130,33 @@
       </div>
       <div id="families"></div>
 
-      <h2>Personnes sans compte</h2>
-      <div class="muted" style="margin-bottom:8px">Crée la liste d'un enfant ou d'un proche qui n'a pas de compte : tu la gères pour lui.</div>
-      <div class="card">
-        <input id="managedName" placeholder="Prénom de la personne" autocomplete="off">
-        <div class="muted">L'ajouter à une famille (optionnel) :</div>
-        <div id="managedFamilies"></div>
-        <button id="createManagedBtn">Créer la personne</button>
-        <div id="managedErr" class="err"></div>
+      <div class="row" style="margin:16px 0 4px">
+        <h2 style="flex:1 1 auto;margin:0">Personnes sans compte</h2>
+        <button class="small" id="newManagedBtn" style="flex:0 0 auto">+ Nouvelle personne</button>
       </div>
+      <div class="muted" style="margin-bottom:8px">Crée la liste d'un enfant ou d'un proche qui n'a pas de compte : tu la gères pour lui.</div>
+      <div id="managedErr" class="err"></div>
       <div id="managed"></div>
+    </div>
+
+    <!-- Page : formulaire d'une personne sans compte -->
+    <div id="viewManaged" class="hidden">
+      <p><a href="#/communaute">← Retour à ma communauté</a></p>
+      <h2 id="managedTitle">Nouvelle personne</h2>
+      <form id="managedForm" class="card">
+        <input id="mName" placeholder="Prénom *" required autocomplete="off">
+        <div id="mFamiliesBox">
+          <div class="muted" style="margin-top:8px">L'ajouter à une famille (optionnel) :</div>
+          <div id="managedFamilies"></div>
+        </div>
+        <div id="mManagersBox" class="hidden">
+          <div class="muted" id="mManagers" style="margin-top:8px"></div>
+        </div>
+        <div class="muted" style="margin-top:8px">Co-gérant (optionnel) : email d'un ami ou d'un membre de ta famille, qui pourra gérer cette personne avec toi.</div>
+        <input id="mEmail" type="email" placeholder="Email du co-gérant" autocomplete="off">
+        <button type="submit" id="mSubmit">Créer la personne</button>
+        <div id="mErr" class="err"></div>
+      </form>
     </div>
   </section>
 </main>
@@ -153,7 +175,9 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
   let me = null, myName = "", friends = [], currentList = null, signup = false, recovery = false;
-  let editingId = null, showRsv = false;
+  let editingId = null, editingManagedId = null, showRsv = false, showSup = false;
+  let selected = []; // destinataires de l'idée en cours : [{ id, surprise }]
+  let managedMsg = ""; // message à afficher dans le formulaire d'une personne sans compte
 
   // Icônes plates (SVG, elles prennent la couleur du texte du bouton)
   const SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -264,9 +288,11 @@
     me = session.user;
     $("auth").classList.add("hidden");
     $("app").classList.remove("hidden");
-    const { data: prof } = await sb.from("profiles").select("name, show_reservations").eq("id", me.id).single();
+    const { data: prof } = await sb.from("profiles")
+            .select("name, show_reservations, show_surprises").eq("id", me.id).single();
     myName = prof?.name || me.email;
     showRsv = !!prof?.show_reservations;
+    showSup = !!prof?.show_surprises;
     $("who").textContent = "Connecté : " + myName;
     currentList = me.id;
     await loadFriends();
@@ -274,9 +300,10 @@
   }
 
   // ---------- Pages (navigation par #) ----------
-  // #/ = listes, #/idee = nouvelle idée, #/idee/<id> = modifier, #/familles = familles et proches
+  // #/ = listes, #/idee[/<id>] = idée, #/communaute = ma communauté, #/proche[/<id>] = personne sans compte
+  const VIEWS = ["viewList", "viewForm", "viewCommunity", "viewManaged"];
   function showView(id) {
-    ["viewList", "viewForm", "viewFamilies"].forEach(v => $(v).classList.toggle("hidden", v !== id));
+    VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id));
   }
 
   function route() {
@@ -285,9 +312,12 @@
     if (h.startsWith("#/idee")) {
       showView("viewForm");
       openForm(h.split("/")[2] || null);
-    } else if (h === "#/familles") {
-      showView("viewFamilies");
-      loadFamilies();
+    } else if (h.startsWith("#/proche")) {
+      showView("viewManaged");
+      openManagedForm(h.split("/")[2] || null);
+    } else if (h === "#/communaute") {
+      showView("viewCommunity");
+      loadCommunity();
     } else {
       showView("viewList");
       loadIdeas();
@@ -296,8 +326,9 @@
   window.addEventListener("hashchange", route);
 
   $("navLists").onclick = () => { location.hash = "#/"; };
-  $("navFamilies").onclick = () => { location.hash = "#/familles"; };
+  $("navCommunity").onclick = () => { location.hash = "#/communaute"; };
   $("newIdeaBtn").onclick = () => { location.hash = "#/idee"; };
+  $("newManagedBtn").onclick = () => { location.hash = "#/proche"; };
 
   // ---------- Amis ----------
   async function loadFriends() {
@@ -316,7 +347,7 @@
     if (error) { $("friendErr").textContent = error.message; return; }
     $("friendEmail").value = "";
     await loadFriends();
-    loadIdeas();
+    renderFriendsList();
   };
 
   function renderTabs() {
@@ -333,21 +364,58 @@
     friends.forEach(f => mk(f.id, f.name + (f.mine ? " (géré)" : "")));
   }
 
-  // ---------- Destinataires ----------
-  // `preset` (mode modification) = { idPersonne: visible } pour préremplir les cases.
-  // Sinon : la personne dont on regarde la liste est cochée, et « la voit » est coché pour tout le monde.
-  function renderRecipients(preset) {
-    const people = [{ id: me.id, name: "Moi" }, ...friends];
-    $("recipients").innerHTML = people.map(p => {
-      const checked = preset ? (p.id in preset) : p.id === currentList;
-      const visible = preset ? !!preset[p.id] : true;
-      return `
-    <div class="rcpt">
-      <label class="check"><input type="checkbox" data-r="${p.id}" ${checked ? "checked" : ""}> ${esc(p.name)}</label>
-      <label class="check muted"><input type="checkbox" data-v="${p.id}" ${visible ? "checked" : ""}> ${p.id === me.id ? "je la vois" : "la voit"}</label>
-    </div>`;
-    }).join("");
+  function renderFriendsList() {
+    $("friendsList").innerHTML = friends.length
+            ? `<div class="muted" style="margin-top:8px">Mes amis (${friends.length}) :</div><div style="margin-top:4px">`
+            + friends.map(f => `<button class="ghost small" data-open="${f.id}" style="margin:2px">${esc(f.name)}${f.managed ? " (sans compte)" : ""}</button>`).join(" ")
+            + `</div>`
+            : `<div class="muted" style="margin-top:8px">Aucun ami pour l'instant.</div>`;
+    bindOpenButtons();
   }
+
+  // Les boutons data-open ouvrent la liste de la personne
+  function bindOpenButtons() {
+    document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => {
+      currentList = b.dataset.open;
+      renderTabs();
+      location.hash = "#/";
+    });
+  }
+
+  // ---------- Destinataires d'une idée (menu déroulant) ----------
+  const allPeople = () => [{ id: me.id, name: "Moi" }, ...friends];
+
+  function renderRecipients() {
+    const people = allPeople();
+    const nameOf = id => people.find(p => p.id === id)?.name || "?";
+    $("recipients").innerHTML = selected.length ? selected.map(s => `
+    <div class="rcpt">
+      <span style="flex:1">${esc(nameOf(s.id))}</span>
+      <label class="check muted"><input type="checkbox" data-s="${s.id}" ${s.surprise ? "checked" : ""}> c'est une surprise</label>
+      <button type="button" class="ghost small" data-rm="${s.id}" aria-label="Retirer">✕</button>
+    </div>`).join("") : `<div class="muted">Personne pour l'instant : choisis quelqu'un ci-dessous.</div>`;
+
+    const rest = people.filter(p => !selected.some(s => s.id === p.id));
+    $("recipientSelect").innerHTML = `<option value="">+ Ajouter une personne…</option>`
+            + rest.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("");
+    $("recipientSelect").classList.toggle("hidden", !rest.length);
+
+    document.querySelectorAll("[data-s]").forEach(c => c.onchange = () => {
+      const s = selected.find(x => x.id === c.dataset.s);
+      if (s) s.surprise = c.checked;
+    });
+    document.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
+      selected = selected.filter(x => x.id !== b.dataset.rm);
+      renderRecipients();
+    });
+  }
+
+  $("recipientSelect").onchange = () => {
+    const id = $("recipientSelect").value;
+    if (!id) return;
+    selected.push({ id, surprise: false });
+    renderRecipients();
+  };
 
   function monthsSince(dateStr) {
     const d = new Date(dateStr), n = new Date();
@@ -357,12 +425,18 @@
   }
 
   // ---------- Page : liste des idées ----------
+  function renderToggles(mine) {
+    $("toggleRsv").classList.toggle("hidden", !mine);
+    $("toggleSup").classList.toggle("hidden", !mine);
+    $("toggleRsv").innerHTML = showRsv ? ICON_EYE_OFF + "Masquer les réservations" : ICON_EYE + "Afficher les réservations";
+    $("toggleSup").innerHTML = showSup ? ICON_EYE_OFF + "Masquer les surprises" : ICON_GIFT + "Afficher les surprises";
+  }
+
   async function loadIdeas() {
     const mine = currentList === me.id;
     const friend = friends.find(f => f.id === currentList);
     $("listTitle").textContent = mine ? "Ma liste au Père Noël" : "Liste de " + (friend?.name || "");
-    $("toggleRsv").classList.toggle("hidden", !mine);
-    $("toggleRsv").innerHTML = showRsv ? ICON_EYE_OFF + "Masquer les réservations" : ICON_EYE + "Afficher les réservations";
+    renderToggles(mine);
 
     const { data: links, error: e1 } = await sb.from("idea_recipients").select("idea_id").eq("person_id", currentList);
     if (e1) { $("ideas").innerHTML = `<div class="err">${esc(e1.message)}</div>`; return; }
@@ -378,7 +452,7 @@
       const safeUrl = /^https?:\/\//i.test(i.url || "") ? i.url : null;
       const vals = [...(i.idea_validations || [])].sort((a, b) => a.validated_at < b.validated_at ? -1 : 1);
       const who = (i.idea_recipients || []).map(r =>
-              esc(r.person_id === me.id ? "moi" : r.person_name) + (r.visible ? "" : " <span class='muted'>(ne la voit pas)</span>")
+              esc(r.person_id === me.id ? "moi" : r.person_name) + (r.visible ? "" : " <span class='muted'>(surprise)</span>")
       ).join(", ");
       // Ancienneté : dernière validation, ou date d'ajout s'il n'y a aucune validation
       const lastDate = vals.length ? vals[vals.length - 1].validated_at : i.added_at;
@@ -387,10 +461,12 @@
       const ageClass = age < 6 ? "" : age < 10 ? "warn" : "late";
       // Réservation : la base ne la renvoie pas aux destinataires, sauf s'ils ont choisi de l'afficher
       const isRecipient = (i.idea_recipients || []).some(r => r.person_id === me.id);
+      const mySurprise = (i.idea_recipients || []).some(r => r.person_id === me.id && !r.visible);
       const rsv = [].concat(i.idea_reservations || [])[0];
       return `<div class="card">
       <strong>${esc(i.name)}</strong>
       ${i.price != null ? ` — ~${Number(i.price).toFixed(2)} €` : ""}
+      ${mySurprise ? `<span class="badge">surprise pour moi</span>` : ""}
       <div style="margin:6px 0">
         ${safeUrl ? `<a href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">Lien d'inspiration</a>` : ""}
         ${safeUrl ? `<span class="badge ${i.exact_link ? "ok" : ""}">${i.exact_link ? "lien exact" : "simple inspiration"}</span>` : ""}
@@ -454,6 +530,14 @@
     loadIdeas();
   };
 
+  // Afficher / masquer les surprises : les idées cachées pour moi (réglage enregistré sur le compte)
+  $("toggleSup").onclick = async () => {
+    const { error } = await sb.rpc("set_show_surprises", { p_show: !showSup });
+    if (error) { alert(error.message); return; }
+    showSup = !showSup;
+    loadIdeas();
+  };
+
   // ---------- Page : formulaire d'idée ----------
   async function openForm(id) {
     editingId = id;
@@ -462,6 +546,7 @@
     if (!id) {
       $("formTitle").textContent = "Nouvelle idée";
       $("submitBtn").textContent = "Ajouter l'idée";
+      selected = [{ id: currentList, surprise: false }];
       renderRecipients();
       return;
     }
@@ -471,6 +556,7 @@
             .select("*, idea_recipients(person_id, person_name, visible)").eq("id", id).single();
     if (error || !i) {
       $("ideaErr").textContent = "Idée introuvable.";
+      selected = [];
       renderRecipients();
       return;
     }
@@ -479,19 +565,18 @@
     $("iExact").checked = !!i.exact_link;
     $("iPrice").value = i.price ?? "";
     $("iNotes").value = i.notes || "";
-    const preset = {};
-    (i.idea_recipients || []).forEach(r => { preset[r.person_id] = r.visible; });
-    renderRecipients(preset);
+    // On ne montre que les personnes que je connais (les autres destinataires sont conservés par la base)
+    const known = allPeople();
+    selected = (i.idea_recipients || [])
+            .filter(r => known.some(p => p.id === r.person_id))
+            .map(r => ({ id: r.person_id, surprise: !r.visible }));
+    renderRecipients();
   }
 
   $("ideaForm").onsubmit = async e => {
     e.preventDefault();
     $("ideaErr").textContent = "";
-    const recipients = [...document.querySelectorAll("[data-r]:checked")].map(c => ({
-      id: c.dataset.r,
-      visible: document.querySelector(`[data-v="${c.dataset.r}"]`).checked
-    }));
-    if (!recipients.length) { $("ideaErr").textContent = "Choisis au moins une personne."; return; }
+    if (!selected.length) { $("ideaErr").textContent = "Choisis au moins une personne."; return; }
     const price = $("iPrice").value;
     const fields = {
       p_name: $("iName").value.trim(),
@@ -499,7 +584,7 @@
       p_exact: $("iExact").checked,
       p_price: price === "" ? null : Number(price),
       p_notes: $("iNotes").value.trim() || null,
-      p_recipients: recipients
+      p_recipients: selected.map(s => ({ id: s.id, visible: !s.surprise }))
     };
     const { error } = editingId
             ? await sb.rpc("update_idea", { p_id: editingId, ...fields })
@@ -508,10 +593,11 @@
     location.hash = "#/";
   };
 
-  // ---------- Page : familles et personnes sans compte ----------
-  async function loadFamilies() {
+  // ---------- Page : ma communauté ----------
+  async function loadCommunity() {
     $("famErr").textContent = "";
     $("managedErr").textContent = "";
+    renderFriendsList();
     const [fam, mg] = await Promise.all([sb.rpc("my_families"), sb.rpc("my_managed")]);
 
     if (fam.error) {
@@ -531,9 +617,6 @@
               : `<button class="ghost small" data-open="${m.id}" style="margin:2px">${esc(m.name)}${m.managed ? " (sans compte)" : ""}</button>`).join(" ")}</div>
         <button class="ghost small" data-leave="${f.id}">Quitter la famille</button>
       </div>`).join("") : `<div class="muted">Aucune famille pour l'instant.</div>`;
-      $("managedFamilies").innerHTML = list.map(f =>
-                      `<label class="check"><input type="checkbox" value="${f.id}"> ${esc(f.name)}</label>`).join("")
-              || `<div class="muted">Aucune famille.</div>`;
     }
 
     if (mg.error) {
@@ -545,51 +628,30 @@
         <div class="muted">Géré par : ${esc(p.managers || "")}</div>
         <div class="row" style="margin-top:8px">
           <button class="ghost small" data-open="${p.id}" style="flex:0 0 auto">Voir la liste</button>
-          <button class="ghost small" data-mrename="${p.id}" data-name="${esc(p.name)}" style="flex:0 0 auto">${ICON_EDIT}Renommer</button>
-          <button class="ghost small" data-madd="${p.id}" style="flex:0 0 auto">Ajouter un co-gérant</button>
+          <button class="ghost small" data-medit="${p.id}" style="flex:0 0 auto">${ICON_EDIT}Modifier</button>
           <button class="ghost small" data-mdel="${p.id}" style="flex:0 0 auto">${ICON_TRASH}Supprimer</button>
         </div>
       </div>`).join("") : `<div class="muted">Aucune personne sans compte pour l'instant.</div>`;
     }
 
-    // Ouvrir la liste d'un membre / d'une personne gérée
-    document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => {
-      currentList = b.dataset.open;
-      renderTabs();
-      location.hash = "#/";
-    });
+    bindOpenButtons();
 
     document.querySelectorAll("[data-leave]").forEach(b => b.onclick = async () => {
       if (!confirm("Quitter cette famille ? Vous ne serez plus automatiquement amis avec ses membres.")) return;
       const { error } = await sb.rpc("leave_family", { p_id: b.dataset.leave });
       if (error) { $("famErr").textContent = error.message; return; }
       await loadFriends();
-      loadFamilies();
+      loadCommunity();
     });
 
-    document.querySelectorAll("[data-mrename]").forEach(b => b.onclick = async () => {
-      const n = prompt("Nouveau prénom :", b.dataset.name);
-      if (!n) return;
-      const { error } = await sb.rpc("rename_managed_person", { p_id: b.dataset.mrename, p_name: n });
-      if (error) { $("managedErr").textContent = error.message; return; }
-      await loadFriends();
-      loadFamilies();
-    });
-
-    document.querySelectorAll("[data-madd]").forEach(b => b.onclick = async () => {
-      const email = prompt("Email du co-gérant (il doit être ton ami ou dans ta famille) :");
-      if (!email) return;
-      const { error } = await sb.rpc("add_manager", { p_person: b.dataset.madd, p_email: email });
-      if (error) { $("managedErr").textContent = error.message; return; }
-      loadFamilies();
-    });
+    document.querySelectorAll("[data-medit]").forEach(b => b.onclick = () => { location.hash = "#/proche/" + b.dataset.medit; });
 
     document.querySelectorAll("[data-mdel]").forEach(b => b.onclick = async () => {
       if (!confirm("Supprimer cette personne et les idées qui ne concernent qu'elle ?")) return;
       const { error } = await sb.rpc("delete_managed_person", { p_id: b.dataset.mdel });
       if (error) { $("managedErr").textContent = error.message; return; }
       await loadFriends();
-      loadFamilies();
+      loadCommunity();
     });
   }
 
@@ -599,7 +661,7 @@
     if (error) { $("famErr").textContent = error.message; return; }
     $("familyName").value = "";
     await loadFriends();
-    loadFamilies();
+    loadCommunity();
   };
 
   $("joinFamilyBtn").onclick = async () => {
@@ -608,19 +670,75 @@
     if (error) { $("famErr").textContent = error.message; return; }
     $("familyCode").value = "";
     await loadFriends();
-    loadFamilies();
+    loadCommunity();
   };
 
-  $("createManagedBtn").onclick = async () => {
-    $("managedErr").textContent = "";
-    const name = $("managedName").value.trim();
-    if (!name) { $("managedErr").textContent = "Indique un prénom."; return; }
-    const fams = [...document.querySelectorAll("#managedFamilies input:checked")].map(i => i.value);
-    const { error } = await sb.rpc("create_managed_person", { p_name: name, p_families: fams });
-    if (error) { $("managedErr").textContent = error.message; return; }
-    $("managedName").value = "";
+  // ---------- Page : formulaire d'une personne sans compte ----------
+  async function openManagedForm(id) {
+    editingManagedId = id;
+    $("managedForm").reset();
+    $("mErr").textContent = managedMsg;
+    managedMsg = "";
+    if (!id) {
+      $("managedTitle").textContent = "Nouvelle personne";
+      $("mSubmit").textContent = "Créer la personne";
+      $("mManagersBox").classList.add("hidden");
+      $("mFamiliesBox").classList.remove("hidden");
+      const { data } = await sb.rpc("my_families");
+      const seen = new Map();
+      (data || []).forEach(r => seen.set(r.family_id, r.family_name));
+      $("managedFamilies").innerHTML = seen.size
+              ? [...seen].map(([fid, fname]) => `<label class="check"><input type="checkbox" value="${fid}"> ${esc(fname)}</label>`).join("")
+              : `<div class="muted">Aucune famille pour l'instant.</div>`;
+      return;
+    }
+    $("managedTitle").textContent = "Modifier la personne";
+    $("mSubmit").textContent = "Enregistrer les modifications";
+    $("mFamiliesBox").classList.add("hidden");
+    const { data, error } = await sb.rpc("my_managed");
+    const p = (data || []).find(x => x.id === id);
+    if (error || !p) { $("mErr").textContent = "Personne introuvable."; return; }
+    $("mName").value = p.name;
+    $("mManagers").textContent = "Gérée par : " + (p.managers || "");
+    $("mManagersBox").classList.remove("hidden");
+  }
+
+  $("managedForm").onsubmit = async e => {
+    e.preventDefault();
+    $("mErr").textContent = "";
+    const name = $("mName").value.trim();
+    const email = $("mEmail").value.trim();
+    if (!name) { $("mErr").textContent = "Indique un prénom."; return; }
+
+    let pid = editingManagedId;
+    if (!pid) {
+      const fams = [...document.querySelectorAll("#managedFamilies input:checked")].map(i => i.value);
+      const { data, error } = await sb.rpc("create_managed_person", { p_name: name, p_families: fams });
+      if (error) { $("mErr").textContent = error.message; return; }
+      pid = data;
+    } else {
+      const { error } = await sb.rpc("rename_managed_person", { p_id: pid, p_name: name });
+      if (error) { $("mErr").textContent = error.message; return; }
+    }
+
+    if (email) {
+      const { error } = await sb.rpc("add_manager", { p_person: pid, p_email: email });
+      if (error) {
+        // La personne est créée / modifiée : on reste sur son formulaire pour corriger l'email
+        await loadFriends();
+        const msg = "Enregistré, mais le co-gérant n'a pas pu être ajouté : " + error.message;
+        const target = "#/proche/" + pid;
+        if (location.hash === target) {
+          $("mErr").textContent = msg;
+        } else {
+          managedMsg = msg;          // affiché par openManagedForm après le changement de page
+          location.hash = target;
+        }
+        return;
+      }
+    }
     await loadFriends();
-    loadFamilies();
+    location.hash = "#/communaute";
   };
 </script>
 </body>

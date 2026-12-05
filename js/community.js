@@ -79,28 +79,87 @@ $("joinFamilyBtn").onclick = async () => {
 };
 
 // ---------- Page: form for a person without an account ----------
+// ---------- Generic "list + dropdown" picker (same behaviour as "Pour qui ?") ----------
+// Selected items are listed with a ✕ button, the remaining ones are offered in a <select>
+function createPicker(listId, selectId, addLabel, emptyText, noneText) {
+  const picker = {
+    options: [],   // [{ id, name }]
+    selected: [],  // selected ids
+    render() {
+      const nameOf = id => picker.options.find(o => o.id === id)?.name || "?";
+      $(listId).innerHTML = picker.selected.length ? picker.selected.map(id => `
+        <div class="rcpt">
+          <span style="flex:1">${esc(nameOf(id))}</span>
+          <button type="button" class="ghost small" data-pick-rm="${id}" aria-label="Retirer">✕</button>
+        </div>`).join("") : `<div class="muted">${picker.options.length ? emptyText : noneText}</div>`;
+
+      const rest = picker.options.filter(o => !picker.selected.includes(o.id));
+      $(selectId).innerHTML = `<option value="">${addLabel}</option>`
+          + rest.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join("");
+      $(selectId).classList.toggle("hidden", !rest.length);
+
+      $(listId).querySelectorAll("[data-pick-rm]").forEach(b => b.onclick = () => {
+        picker.selected = picker.selected.filter(x => x !== b.dataset.pickRm);
+        picker.render();
+      });
+    }
+  };
+  $(selectId).onchange = () => {
+    const id = $(selectId).value;
+    if (!id) return;
+    picker.selected.push(id);
+    picker.render();
+  };
+  return picker;
+}
+
+const familyPicker = createPicker("managedFamilies", "managedFamilySelect",
+    "+ Ajouter une famille…", "Aucune famille choisie.", "Aucune famille pour l'instant.");
+const coManagerPicker = createPicker("managedCoManagers", "managedCoManagerSelect",
+    "+ Ajouter un co-gérant…", "Aucun co-gérant choisi.", "Aucun ami avec un compte pour l'instant.");
+
 async function openManagedForm(id) {
   editingManagedId = id;
   $("managedForm").reset();
   $("mErr").textContent = managedMsg;
   managedMsg = "";
+
+  // Co-manager candidates: my friends who have a real account
+  coManagerPicker.options = friends.filter(f => !f.managed).map(f => ({ id: f.id, name: f.name }));
+  coManagerPicker.selected = [];
+  coManagerPicker.render();
+  managedManagersBefore = new Set();
+
+  // Families: all mine, pre-checked when the edited person is already a member
+  const { data: fams } = await sb.rpc("my_families");
+  const all = new Map();
+  managedFamiliesBefore = new Set();
+  (fams || []).forEach(r => {
+    all.set(r.family_id, r.family_name);
+    if (id && r.member_id === id) managedFamiliesBefore.add(r.family_id);
+  });
+  familyPicker.options = [...all].map(([fid, fname]) => ({ id: fid, name: fname }));
+  familyPicker.selected = [...managedFamiliesBefore];
+  familyPicker.render();
+
   if (!id) {
     $("managedTitle").textContent = "Nouvelle personne";
     $("mSubmit").textContent = "Créer la personne";
     $("mManagersBox").classList.add("hidden");
-    $("mFamiliesBox").classList.remove("hidden");
-    const { data } = await sb.rpc("my_families");
-    const seen = new Map();
-    (data || []).forEach(r => seen.set(r.family_id, r.family_name));
-    $("managedFamilies").innerHTML = seen.size
-            ? [...seen].map(([fid, fname]) => `<label class="check"><input type="checkbox" value="${fid}"> ${esc(fname)}</label>`).join("")
-            : `<div class="muted">Aucune famille pour l'instant.</div>`;
     return;
   }
   $("managedTitle").textContent = "Modifier la personne";
   $("mSubmit").textContent = "Enregistrer les modifications";
-  $("mFamiliesBox").classList.add("hidden");
+
+  // Pre-select the current co-managers (only those who are in my friends list)
+  const { data: mgrs } = await sb.rpc("managed_person_managers", { p_person: id });
+  managedManagersBefore = new Set((mgrs || []).map(m => m.manager_id)
+      .filter(mid => coManagerPicker.options.some(o => o.id === mid)));
+  coManagerPicker.selected = [...managedManagersBefore];
+  coManagerPicker.render();
+
   const { data, error } = await sb.rpc("my_managed");
+
   const p = (data || []).find(x => x.id === id);
   if (error || !p) { $("mErr").textContent = "Personne introuvable."; return; }
   $("mName").value = p.name;
@@ -112,36 +171,54 @@ $("managedForm").onsubmit = async e => {
   e.preventDefault();
   $("mErr").textContent = "";
   const name = $("mName").value.trim();
-  const email = $("mEmail").value.trim();
   if (!name) { $("mErr").textContent = "Indique un prénom."; return; }
 
+  const fams = familyPicker.selected;
+  const coIds = coManagerPicker.selected;
+
   let pid = editingManagedId;
+  const failed = [];
   if (!pid) {
-    const fams = [...document.querySelectorAll("#managedFamilies input:checked")].map(i => i.value);
     const { data, error } = await sb.rpc("create_managed_person", { p_name: name, p_families: fams });
     if (error) { $("mErr").textContent = error.message; return; }
     pid = data;
   } else {
     const { error } = await sb.rpc("rename_managed_person", { p_id: pid, p_name: name });
     if (error) { $("mErr").textContent = error.message; return; }
-  }
-
-  if (email) {
-    const { error } = await sb.rpc("add_manager", { p_person: pid, p_email: email });
-    if (error) {
-      // The person is created / updated: stay on their form so the email can be fixed
-      await loadFriends();
-      const msg = "Enregistré, mais le co-gérant n'a pas pu être ajouté : " + error.message;
-      const target = "#/proche/" + pid;
-      if (location.hash === target) {
-        $("mErr").textContent = msg;
-      } else {
-        managedMsg = msg;          // shown by openManagedForm after the page change
-        location.hash = target;
-      }
-      return;
+    // Families: only apply the differences
+    for (const fid of fams.filter(f => !managedFamiliesBefore.has(f))) {
+      const { error } = await sb.rpc("add_managed_to_family", { p_person: pid, p_family: fid });
+      if (error) failed.push(error.message);
+    }
+    for (const fid of [...managedFamiliesBefore].filter(f => !fams.includes(f))) {
+      const { error } = await sb.rpc("remove_managed_from_family", { p_person: pid, p_family: fid });
+      if (error) failed.push(error.message);
     }
   }
+
+  // Co-managers: only apply the differences
+  const nameOf = mid => friends.find(f => f.id === mid)?.name || "?";
+  for (const mid of coIds.filter(m => !managedManagersBefore.has(m))) {
+    const { error } = await sb.rpc("add_manager_by_id", { p_person: pid, p_manager: mid });
+    if (error) failed.push(nameOf(mid) + " : " + error.message);
+  }
+  for (const mid of [...managedManagersBefore].filter(m => !coIds.includes(m))) {
+    const { error } = await sb.rpc("remove_manager_by_id", { p_person: pid, p_manager: mid });
+    if (error) failed.push(nameOf(mid) + " : " + error.message);
+  }
+
   await loadFriends();
+  if (failed.length) {
+    // The person is saved: stay on their form so the problem can be fixed
+    const msg = "Enregistré, mais : " + failed.join(" · ");
+    const target = "#/proche/" + pid;
+    if (location.hash === target) {
+      $("mErr").textContent = msg;
+    } else {
+      managedMsg = msg; // shown by openManagedForm after the page change
+      location.hash = target;
+    }
+    return;
+  }
   location.hash = "#/communaute";
 };

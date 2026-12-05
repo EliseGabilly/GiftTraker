@@ -4,14 +4,13 @@
   <form id="managedForm" class="card">
     <input id="mName" placeholder="Prénom *" required autocomplete="off">
     <div id="mFamiliesBox">
-      <div class="muted" style="margin-top:8px">L'ajouter à une famille (optionnel) :</div>
+      <div class="muted" style="margin-top:8px">Famille(s) de cette personne (optionnel) :</div>
       <div id="managedFamilies"></div>
+      <select id="managedFamilySelect"></select>
     </div>
-    <div id="mManagersBox" class="hidden">
-      <div class="muted" id="mManagers" style="margin-top:8px"></div>
-    </div>
-    <div class="muted" style="margin-top:8px">Co-gérant (optionnel) : email d'un ami ou d'un membre de ta famille, qui pourra gérer cette personne avec toi.</div>
-    <input id="mEmail" type="email" placeholder="Email du co-gérant" autocomplete="off">
+    <div class="muted" style="margin-top:8px">Co-gérants (optionnel) : choisis parmi tes amis, ils pourront gérer cette personne avec toi.</div>
+    <div id="managedCoManagers"></div>
+    <select id="managedCoManagerSelect"></select>
     <button type="submit" id="mSubmit">Créer la personne</button>
     <div id="mErr" class="err"></div>
   </form>

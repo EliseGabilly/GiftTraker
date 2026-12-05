@@ -1,0 +1,18 @@
+<div id="viewForm" class="hidden">
+  <p><a href="#/">← Retour à la liste</a></p>
+  <h2 id="formTitle">Nouvelle idée</h2>
+  <form id="ideaForm" class="card">
+    <input id="iName" placeholder="Nom de l'idée *" required>
+    <input id="iUrl" type="url" placeholder="Lien d'inspiration (https://…)">
+    <label class="check"><input type="checkbox" id="iExact"> Le lien correspond exactement au produit</label>
+    <div class="muted">Prix estimé (€)</div>
+    <input id="iPrice" type="number" min="0" step="0.01" inputmode="decimal">
+    <textarea id="iNotes" rows="3" placeholder="Notes (taille, couleur, magasin…)" autocomplete="off"></textarea>
+    <div style="margin-top:10px"><strong>Pour qui ?</strong></div>
+    <div id="recipients"></div>
+    <select id="recipientSelect"></select>
+    <div class="muted">Coche « c'est une surprise » pour que la personne ne voie pas cette idée.</div>
+    <button type="submit" id="submitBtn">Ajouter l'idée</button>
+    <div id="ideaErr" class="err"></div>
+  </form>
+</div>

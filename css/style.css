@@ -1,0 +1,42 @@
+:root { --bg:#fffaf5; --card:#fff; --text:#2a2a2a; --muted:#777; --red:#c0392b; --green:#2e7d4f; --orange:#d9822b; --line:#e8dfd6; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#1d1a18; --card:#2a2623; --text:#f1ebe5; --muted:#a69d94; --red:#e0584a; --green:#5fb985; --orange:#f0a04b; --line:#3d3732; }
+}
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+main { max-width: 640px; margin: 0 auto; padding: 16px; }
+
+h1 { font-size: 1.4rem; margin: 8px 0 16px; }
+h2 { font-size: 1.1rem; }
+
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+input, button, textarea, select { font: inherit; padding: 10px; border-radius: 8px; border:1px solid var(--line); background:var(--bg); color:var(--text); width:100%; margin:4px 0; }
+textarea { resize: vertical; }
+
+button { background:var(--red); color:#fff; border:none; cursor:pointer; font-weight:600; }
+button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+button.small { width:auto; padding:6px 10px; font-size:.85rem; }
+button svg { width:14px; height:14px; vertical-align:-2px; margin-right:4px; }
+
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.row > * { flex:1; min-width:120px; }
+
+label.check { display:flex; gap:8px; align-items:center; margin:6px 0; }
+label.check input { width:auto; margin:0; }
+.rcpt { display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); padding:4px 0; }
+.rcpt .check { margin:0; }
+
+.muted { color:var(--muted); font-size:.85rem; }
+.muted.warn { color:var(--orange); }
+.muted.late { color:var(--red); }
+
+.badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:.75rem; border:1px solid var(--line); }
+.badge.ok { color:var(--green); border-color:var(--green); }
+
+.tabs { display:flex; gap:8px; overflow-x:auto; margin-bottom:12px; }
+.tabs button { width:auto; white-space:nowrap; background:transparent; color:var(--text); border:1px solid var(--line); }
+.tabs button.active { background:var(--red); color:#fff; border-color:var(--red); }
+
+.err { color:var(--red); min-height:1.2em; }
+.hidden { display:none; }
+a { color:var(--red); }

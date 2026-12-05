@@ -1,0 +1,37 @@
+<div id="viewCommunity" class="hidden">
+  <p><a href="#/">← Retour aux listes</a></p>
+  <h2>Ma communauté</h2>
+
+  <h2>Amis</h2>
+  <div class="card">
+    <div class="row">
+      <input id="friendEmail" type="email" placeholder="Email d'un ami à ajouter" autocomplete="off">
+      <button id="addFriendBtn" style="flex:0 0 auto;width:auto">Ajouter</button>
+    </div>
+    <div id="friendErr" class="err"></div>
+    <div id="friendsList"></div>
+  </div>
+
+  <h2>Familles</h2>
+  <div class="muted" style="margin-bottom:8px">Les membres d'une même famille deviennent automatiquement amis.</div>
+  <div class="card">
+    <div class="row">
+      <input id="familyName" placeholder="Nom de la nouvelle famille" autocomplete="off">
+      <button id="createFamilyBtn" style="flex:0 0 auto;width:auto">Créer</button>
+    </div>
+    <div class="row">
+      <input id="familyCode" placeholder="Code pour rejoindre une famille" autocomplete="off">
+      <button id="joinFamilyBtn" class="ghost" style="flex:0 0 auto;width:auto">Rejoindre</button>
+    </div>
+    <div id="famErr" class="err"></div>
+  </div>
+  <div id="families"></div>
+
+  <div class="row" style="margin:16px 0 4px">
+    <h2 style="flex:1 1 auto;margin:0">Personnes sans compte</h2>
+    <button class="small" id="newManagedBtn" style="flex:0 0 auto">+ Nouvelle personne</button>
+  </div>
+  <div class="muted" style="margin-bottom:8px">Crée la liste d'un enfant ou d'un proche qui n'a pas de compte : tu la gères pour lui.</div>
+  <div id="managedErr" class="err"></div>
+  <div id="managed"></div>
+</div>

@@ -1,8 +1,11 @@
 // ---------- Pages (hash navigation) ----------
 // #/ = lists, #/idee[/<id>] = idea, #/communaute = my community, #/proche[/<id>] = person without an account
 const VIEWS = ["viewList", "viewForm", "viewCommunity", "viewManaged"];
+const NAV_OF_VIEW = { viewList: "navLists", viewForm: "navLists", viewCommunity: "navCommunity", viewManaged: "navCommunity" };
+
 function showView(id) {
   VIEWS.forEach(v => $(v).classList.toggle("hidden", v !== id));
+  ["navLists", "navCommunity"].forEach(n => $(n).classList.toggle("active", n === NAV_OF_VIEW[id]));
 }
 
 function route() {
@@ -31,9 +34,19 @@ $("newManagedBtn").onclick = () => { location.hash = "#/proche"; };
 
 // ---------- Friends ----------
 async function loadFriends() {
-  const { data, error } = await sb.rpc("my_friends");
-  friends = error ? [] : (data || []);
-  if (error) $("friendErr").textContent = error.message;
+  const [fr, fam] = await Promise.all([sb.rpc("my_friends"), sb.rpc("my_families")]);
+  friends = fr.error ? [] : (fr.data || []);
+  if (fr.error) $("friendErr").textContent = fr.error.message;
+
+  // Group the my_families rows (one row per member) into one entry per family
+  const byFam = new Map();
+  (fam.error ? [] : (fam.data || [])).forEach(r => {
+    if (!byFam.has(r.family_id)) byFam.set(r.family_id, { id: r.family_id, name: r.family_name, members: new Set() });
+    byFam.get(r.family_id).members.add(r.member_id);
+  });
+  myFamilies = [...byFam.values()];
+
+  if (currentFamily !== "all" && !myFamilies.some(f => f.id === currentFamily)) currentFamily = "all";
   if (currentList !== me.id && !friends.some(f => f.id === currentList)) currentList = me.id;
   renderTabs();
 }
@@ -49,7 +62,38 @@ $("addFriendBtn").onclick = async () => {
   renderFriendsList();
 };
 
+function renderFamilyTabs() {
+  const t = $("familly-tabs");
+  t.innerHTML = "";
+  t.classList.toggle("hidden", !myFamilies.length);
+  const mk = (id, label) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    if (currentFamily === id) b.className = "active";
+    b.onclick = () => {
+      currentFamily = id;
+      // If the open list is no longer in the filtered tabs, go back to my own list
+      if (currentList !== me.id && !visibleFriends().some(f => f.id === currentList)) {
+        currentList = me.id;
+        loadIdeas();
+      }
+      renderTabs();
+    };
+    t.appendChild(b);
+  };
+  mk("all", "Tous");
+  myFamilies.forEach(f => mk(f.id, f.name));
+}
+
+// Friends shown in the people tabs, depending on the selected family
+function visibleFriends() {
+  if (currentFamily === "all") return friends;
+  const fam = myFamilies.find(f => f.id === currentFamily);
+  return friends.filter(f => fam?.members.has(f.id));
+}
+
 function renderTabs() {
+  renderFamilyTabs();
   const t = $("tabs");
   t.innerHTML = "";
   const mk = (id, label) => {
@@ -60,7 +104,7 @@ function renderTabs() {
     t.appendChild(b);
   };
   mk(me.id, "Ma liste");
-  friends.forEach(f => mk(f.id, f.name + (f.mine ? " (géré)" : "")));
+  visibleFriends().forEach(f => mk(f.id, f.name + (f.mine ? " (géré)" : "")));
 }
 
 function renderFriendsList() {

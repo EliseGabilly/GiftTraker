@@ -34,3 +34,5 @@ let editingId = null, editingManagedId = null, showRsv = false, showSup = false;
 let selected = []; // recipients of the idea being edited: [{ id, surprise }]
 let managedMsg = ""; // message to show in the form of a person without an account
 let started; // undefined at first, so the "not signed in" case is handled properly
+let myFamilies = [];        // [{ id, name, members: Set of person ids }]
+let currentFamily = "all";  // "all" or a family id (filters the people tabs)

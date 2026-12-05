@@ -15,6 +15,7 @@ textarea { resize: vertical; }
 
 button { background:var(--red); color:#fff; border:none; cursor:pointer; font-weight:600; }
 button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+button.ghost.active { background:var(--red); color:#fff; border-color:var(--red); }
 button.small { width:auto; padding:6px 10px; font-size:.85rem; }
 button svg { width:14px; height:14px; vertical-align:-2px; margin-right:4px; }
 
